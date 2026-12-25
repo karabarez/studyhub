@@ -7,6 +7,13 @@ function Require-Command([string]$name) {
     }
 }
 
+# Windows PowerShell 5.1 turns redirected stderr into a terminating error when
+# ErrorActionPreference is Stop. Use this for commands that are allowed to fail.
+function Invoke-Quietly([scriptblock]$command) {
+    $ErrorActionPreference = 'Continue'
+    & $command 2>$null
+}
+
 Require-Command 'git'
 Require-Command 'gh'
 
@@ -22,8 +29,8 @@ if (-not (Test-Path '.git')) {
 }
 
 # Set a local commit identity only if this repo has none configured.
-$userName = (& git config user.name) 2>$null
-$userEmail = (& git config user.email) 2>$null
+$userName = Invoke-Quietly { git config user.name }
+$userEmail = Invoke-Quietly { git config user.email }
 if (-not $userName) {
     $userName = Read-Host 'Name to use for this repository commit'
     & git config user.name $userName
@@ -36,7 +43,7 @@ if (-not $userEmail) {
 & git add .
 if ($LASTEXITCODE -ne 0) { throw 'Could not stage the website files.' }
 
-$head = (& git rev-parse --verify HEAD) 2>$null
+$head = Invoke-Quietly { git rev-parse --verify HEAD }
 if (-not $head) {
     & git commit -m 'Add AS Biology 9700 Study Hub'
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the initial commit.' }
@@ -54,10 +61,10 @@ if ($LASTEXITCODE -ne 0) {
 $owner = (& gh api user --jq .login).Trim()
 $pagesPath = "repos/$owner/$repoName/pages"
 Write-Host 'Enabling GitHub Pages using GitHub Actions...'
-& gh api --method POST $pagesPath -f build_type=workflow 2>$null | Out-Null
+Invoke-Quietly { gh api --method POST $pagesPath -f build_type=workflow } | Out-Null
 if ($LASTEXITCODE -ne 0) {
     # Pages may already be configured; verify before reporting a failure.
-    & gh api $pagesPath --jq .build_type 2>$null | Out-Null
+    Invoke-Quietly { gh api $pagesPath --jq .build_type } | Out-Null
     if ($LASTEXITCODE -ne 0) {
         Write-Warning 'The repository and files were pushed, but Pages could not be enabled automatically. Open Settings > Pages and choose GitHub Actions as the deployment source.'
     }
