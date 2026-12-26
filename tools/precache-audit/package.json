@@ -1,0 +1,11 @@
+{
+  "name": "@karabarez/precache-audit",
+  "version": "0.1.0",
+  "description": "Compare web app manifest assets with service worker precache entries",
+  "type": "module",
+  "exports": "./index.js",
+  "files": ["index.js"],
+  "scripts": { "test": "node --test test.mjs" },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}
