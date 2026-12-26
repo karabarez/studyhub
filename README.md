@@ -27,3 +27,17 @@ Expected site URL after the deployment workflow succeeds:
 4. Open **Actions** and wait for `Deploy to GitHub Pages` to complete successfully.
 
 The paper tracker saves scores and checklists in the current browser on the current device; it does not sync across devices.
+
+## Test offline use locally
+
+Service workers only run in secure contexts, so test offline behavior over `localhost` rather than opening `index.html` as a `file://` page:
+
+1. From the repository root, start a local server:
+
+   ```sh
+   python -m http.server 8000
+   ```
+
+2. Open http://localhost:8000/ and reload once while online, so the service worker can install and cache the site.
+3. In Chrome DevTools, open **Application → Service Workers** and confirm the worker is **activated and running**. Then tick **Offline** in that panel (or use **Network → Throttling → Offline**) and reload — the study hub should still load from the cache.
+4. To check updates are picked up: change a file, reload while online so the new worker installs, then repeat step 3. If you see stale content, use **Application → Service Workers → Update on reload** (or **Unregister** plus **Clear storage**) and reload again.
